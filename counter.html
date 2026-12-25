@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="theme-color" content="#101318">
-<title>박스 카운터</title>
+<title>박스 카운터 AI</title>
 <style>
   :root {
     --bg: #0f1217;
@@ -17,6 +17,7 @@
     --accent-text: #111318;
     --danger: #ef4444;
     --ok: #22c55e;
+    --blue: #3b82f6;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -26,7 +27,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     min-height: 100%;
   }
-  body { padding-bottom: 110px; }
+  body { padding-bottom: 104px; }
 
   .topbar {
     position: sticky; top: 0; z-index: 30;
@@ -53,14 +54,13 @@
   .total-badge .num { font-size: 18px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
   .wrap { max-width: 760px; margin: 0 auto; padding: 12px; }
-
   .hidden-input {
     position: fixed; left: -9999px; top: -9999px;
     width: 1px; height: 1px; opacity: 0;
   }
 
   .actions-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;
     margin-bottom: 10px;
   }
   .btn {
@@ -73,93 +73,29 @@
     font-size: 14px; font-weight: 700;
     cursor: pointer; text-align: center;
     user-select: none;
+    text-decoration: none;
   }
   .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary {
     background: var(--accent); color: var(--accent-text);
     border-color: var(--accent);
   }
-  .btn-green {
-    background: #143622; color: #86efac;
-    border-color: #25633d;
+  .btn-ai {
+    width: 100%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-color: #4f46e5;
+    color: #ffffff;
+    font-size: 15px;
+    padding: 14px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25);
   }
   .btn-danger {
     background: #36191c; color: #fca5a5;
     border-color: #6b2930;
   }
-  .btn-sm { padding: 8px 10px; font-size: 12px; border-radius: 9px; }
-
-  .stage-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-  .stage-toolbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 6px; padding: 8px 10px;
-    border-bottom: 1px solid var(--line);
-    background: #141922;
-    flex-wrap: wrap;
-  }
-  .mode-pills { display: flex; gap: 6px; }
-  .pill {
-    border: 1px solid var(--line);
-    background: var(--panel-2);
-    color: var(--muted);
-    border-radius: 999px;
-    padding: 6px 10px;
-    font-size: 12px; font-weight: 700;
-    cursor: pointer;
-  }
-  .pill.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-
-  .zoom-controls { display: flex; align-items: center; gap: 4px; }
-  .zoom-val { font-size: 11px; color: var(--muted); min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
-
-  .viewport {
-    position: relative;
-    width: 100%;
-    min-height: 290px;
-    max-height: 68vh;
-    overflow: auto;
-    background: #0a0c10;
-    display: flex; align-items: center; justify-content: center;
-    touch-action: pan-x pan-y;
-  }
-  .empty-state {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center;
-    padding: 48px 20px;
-    color: var(--muted);
-    cursor: pointer;
-    width: 100%;
-  }
-  .empty-state .big { font-size: 40px; margin-bottom: 10px; }
-  .empty-state .title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
-  .empty-state .sub { font-size: 12px; line-height: 1.5; }
-
-  #canvasWrap {
-    position: relative;
-    display: none;
-    transform-origin: top left;
-  }
-  #photoCanvas {
-    display: block;
-    max-width: none;
-    cursor: crosshair;
-  }
-
-  .hint-bar {
-    font-size: 12px;
-    color: var(--muted);
-    padding: 8px 12px;
-    border-top: 1px solid var(--line);
-    background: #141922;
-    line-height: 1.45;
-  }
-  .hint-bar strong { color: var(--text); }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
 
   .card {
     background: var(--panel);
@@ -170,83 +106,152 @@
   }
   .card-head {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 10px; gap: 8px;
+    margin-bottom: 8px; gap: 8px;
   }
   .card-title { font-size: 13px; font-weight: 800; color: var(--text); margin: 0; }
-  .card-sub { font-size: 11px; color: var(--muted); }
+  .card-sub { font-size: 11px; color: var(--muted); line-height: 1.45; }
 
-  .auto-row {
-    display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
-    margin-bottom: 8px;
+  .shots-strip {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px;
   }
-  .slider-row {
-    display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  .shot-thumb {
+    position: relative; flex: 0 0 88px; height: 88px;
+    border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--line); background: #0a0c10;
+    cursor: pointer;
   }
-  .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .shot-thumb.active { border-color: var(--accent); }
+  .shot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot-tag {
+    position: absolute; left: 4px; bottom: 4px;
+    background: rgba(0,0,0,0.72); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+  }
+  .shot-del {
+    position: absolute; right: 3px; top: 3px;
+    width: 20px; height: 20px; border-radius: 50%;
+    border: none; background: rgba(239,68,68,0.92); color: #fff;
+    font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+
   .status-line {
-    font-size: 12px; color: #93c5fd; margin-top: 6px; min-height: 18px;
+    font-size: 12.5px; color: #93c5fd;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #141922;
+    border: 1px solid var(--line);
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+  .status-line.ok { color: #86efac; border-color: #25633d; background: #102117; }
+  .status-line.err { color: #fca5a5; border-color: #6b2930; background: #261417; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+    font-size: 13.5px;
+  }
+  .summary-table th, .summary-table td {
+    padding: 9px 6px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  .summary-table th { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .summary-table td.num, .summary-table th.num {
+    text-align: right; font-variant-numeric: tabular-nums; font-weight: 800;
+  }
+  .summary-table tr.total-row td {
+    border-bottom: none;
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 15px;
+    padding-top: 10px;
+  }
+  .swatch-dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 6px; vertical-align: middle;
   }
 
-  .groups-list { display: flex; flex-direction: column; gap: 8px; }
-  .group-item {
+  .item-row {
     display: grid;
-    grid-template-columns: 20px 1fr auto auto;
+    grid-template-columns: 14px 1fr auto;
     align-items: center;
     gap: 8px;
-    padding: 9px 10px;
+    padding: 8px 10px;
     border-radius: 11px;
     border: 1px solid var(--line);
     background: var(--panel-2);
-    cursor: pointer;
+    margin-bottom: 7px;
   }
-  .group-item.active {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent) inset;
-    background: #252c38;
+  .item-name-input {
+    width: 100%; background: transparent; border: none;
+    color: var(--text); font-size: 14px; font-weight: 700; outline: none;
   }
-  .swatch { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.7); }
-  .g-name {
-    width: 100%;
-    background: transparent; border: none;
-    color: var(--text); font-size: 14px; font-weight: 700;
-    padding: 2px 4px; outline: none;
-  }
-  .g-name:focus {
-    background: #141922; border-radius: 6px;
-  }
-  .depth-box {
-    display: inline-flex; align-items: center; gap: 4px;
+  .item-name-input:focus { background: #141922; border-radius: 6px; padding: 2px 6px; }
+  .qty-box {
+    display: inline-flex; align-items: center; gap: 6px;
     background: #141922; border: 1px solid var(--line);
-    border-radius: 8px; padding: 3px 6px;
-    font-size: 12px; color: var(--muted);
+    border-radius: 9px; padding: 4px 6px;
   }
-  .depth-box button {
-    width: 22px; height: 22px; border-radius: 6px; border: none;
-    background: var(--panel-2); color: var(--text); font-weight: 800; font-size: 14px;
-    cursor: pointer;
+  .qty-box button {
+    width: 26px; height: 26px; border-radius: 7px; border: none;
+    background: var(--panel-2); color: var(--text); font-size: 16px; font-weight: 800; cursor: pointer;
   }
-  .depth-box span { min-width: 24px; text-align: center; color: var(--text); font-weight: 700; }
-  .g-count {
-    min-width: 58px; text-align: right;
-    font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+  .qty-box span {
+    min-width: 30px; text-align: center; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
   }
-  .g-count small { display: block; font-size: 10px; color: var(--muted); font-weight: 500; }
+  .item-note { font-size: 11px; color: var(--muted); grid-column: 2 / 4; margin-top: -2px; }
 
-  .quick-tools {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    margin-bottom: 10px;
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
   }
+  .stage-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: #141922; font-size: 12px; color: var(--muted);
+  }
+  .viewport {
+    position: relative; width: 100%; min-height: 220px; max-height: 55vh;
+    overflow: auto; background: #0a0c10;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #previewCanvas { display: none; max-width: 100%; height: auto; }
+  .empty-state {
+    text-align: center; padding: 38px 20px; color: var(--muted); cursor: pointer; width: 100%;
+  }
+  .empty-state .big { font-size: 38px; margin-bottom: 8px; }
+  .empty-state .title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .empty-state .sub { font-size: 12px; line-height: 1.5; }
+
+  .key-banner {
+    background: #172133;
+    border: 1px solid #2b436e;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .key-banner.ok {
+    background: #13251b;
+    border-color: #24573a;
+  }
+  .key-row { display: flex; gap: 6px; margin-top: 8px; }
+  .key-input {
+    flex: 1;
+    background: #0f141d; border: 1px solid var(--line);
+    color: var(--text); border-radius: 10px; padding: 10px 11px; font-size: 13px;
+    outline: none;
+  }
+  .link-inline { color: #93c5fd; font-weight: 700; text-decoration: underline; }
 
   .memo-input {
     width: 100%;
-    background: #141922;
-    border: 1px solid var(--line);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 13px;
-    outline: none;
-    margin-bottom: 10px;
+    background: #141922; border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; outline: none; margin-bottom: 10px;
   }
 
   .bottom-bar {
@@ -259,17 +264,6 @@
     max-width: 760px; margin: 0 auto;
     display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px;
   }
-
-  details.ai-box summary {
-    cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted);
-    user-select: none;
-  }
-  details.ai-box[open] summary { margin-bottom: 8px; color: var(--text); }
-  .key-input {
-    width: 100%; background: #141922; border: 1px solid var(--line);
-    color: var(--text); border-radius: 9px; padding: 9px 10px; font-size: 12px;
-    margin-bottom: 8px;
-  }
 </style>
 </head>
 <body>
@@ -277,7 +271,7 @@
 <div class="topbar">
   <div class="brand">
     <span class="dot"></span>
-    <h1>박스 카운터</h1>
+    <h1>박스 카운터 AI</h1>
   </div>
   <div class="total-badge">
     <span class="label">총합</span>
@@ -287,718 +281,579 @@
 </div>
 
 <input id="cameraInput" class="hidden-input" type="file" accept="image/*" capture="environment">
-<input id="albumInput" class="hidden-input" type="file" accept="image/*">
+<input id="albumInput" class="hidden-input" type="file" accept="image/*" multiple>
 
 <div class="wrap">
   <div class="actions-row">
-    <label for="cameraInput" class="btn btn-primary">📷 카메라로 찍기</label>
-    <label for="albumInput" class="btn">🖼️ 사진첩 선택</label>
+    <label for="cameraInput" class="btn btn-primary">📷 각도 추가 촬영</label>
+    <label for="albumInput" class="btn">🖼️ 여러 장 선택</label>
   </div>
 
-  <div class="stage-card">
-    <div class="stage-toolbar">
-      <div class="mode-pills">
-        <button class="pill active" id="modeAdd" type="button">+ 추가/삭제</button>
-        <button class="pill" id="modeDel" type="button">− 지우기</button>
-      </div>
-      <div class="zoom-controls">
-        <button class="btn btn-sm" id="zoomOut" type="button">−</button>
-        <span class="zoom-val" id="zoomVal">100%</span>
-        <button class="btn btn-sm" id="zoomIn" type="button">+</button>
-        <button class="btn btn-sm" id="zoomFit" type="button">맞춤</button>
-      </div>
+  <!-- 찍은 각도 사진 썸네일 -->
+  <div class="card" id="shotsCard" style="display:none;">
+    <div class="card-head">
+      <h2 class="card-title">📸 찍은 방향 사진 (<span id="shotCount">0</span>장)</h2>
+      <button class="btn btn-sm btn-danger" id="clearShotsBtn" type="button">사진 비우기</button>
     </div>
+    <div class="shots-strip" id="shotsStrip"></div>
+    <div class="card-sub">앞면 · 옆면 · 뒷면 · 윗면을 연달아 찍고 아래 <strong>AI 전체 분석</strong>을 누르면 겹치는 박스는 중복 빼고 합산해 드려요!</div>
+  </div>
 
-    <div class="viewport" id="viewport">
+  <button class="btn btn-ai" id="aiDetectBtn" type="button">🧠 AI 전체 분석 (중복 제거 · 제품별 수량)</button>
+
+  <div class="status-line" id="statusLine">앞·옆·뒤·위 사진을 1~6장 찍은 뒤 <strong>AI 전체 분석</strong>을 눌러 주세요!</div>
+
+  <!-- 결과: 제품명 / 수량 목록 -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">📋 카운트된 제품 이름 · 수량</h2>
+      <button class="btn btn-sm" id="addItemBtn" type="button">+ 품목 추가</button>
+    </div>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>제품명</th>
+          <th class="num">수량</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody">
+        <tr><td colspan="2" style="color:var(--muted); font-size:12.5px; text-align:center; padding:12px 0;">아직 분석된 박스가 없어요.</td></tr>
+      </tbody>
+    </table>
+    <div id="itemsEditor" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- 선택된 사진 크게 보기 -->
+  <div class="stage-card">
+    <div class="stage-head">
+      <span id="previewLabel">사진 미리보기</span>
+      <span id="aiNoteBadge"></span>
+    </div>
+    <div class="viewport">
       <div class="empty-state" id="emptyState">
         <div class="big">📦</div>
-        <div class="title">팔레트 · 박스 사진을 찍어 주세요</div>
-        <div class="sub">자동으로 박스 후보를 먼저 찾아 점을 찍어 드려요.<br>틀린 점은 한 번 더 누르면 삭제, 빠진 박스는 톡 누르면 추가!</div>
+        <div class="title">팔레트를 여러 방향에서 찍어 주세요</div>
+        <div class="sub">1장만 찍어도 되고, <strong>앞·옆·뒤·위</strong> 2~6장을 찍으면<br>AI가 겹치는 모서리 박스를 중복 빼고 합산해 줘요.</div>
       </div>
-      <div id="canvasWrap">
-        <canvas id="photoCanvas"></canvas>
-      </div>
-    </div>
-
-    <div class="hint-bar" id="hintBar">
-      <strong>사용 팁:</strong> 점 없는 박스 위를 누르면 <strong>추가</strong>, 기존 점 위를 누르면 <strong>삭제</strong>돼요. 랩에 빛이 반사돼 못 잡은 박스는 확대해서 톡톡 눌러 주세요.
+      <canvas id="previewCanvas"></canvas>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-head">
-      <h2 class="card-title">🤖 1단계: 자동 박스 후보 스캔 (무료 · 오프라인)</h2>
-      <span class="card-sub">현재 선택 품목으로 찍힘</span>
+  <!-- Gemini API 키 설정 (1회 입력) -->
+  <div class="key-banner" id="keyBanner">
+    <div class="card-head" style="margin-bottom:4px;">
+      <h2 class="card-title" id="keyTitle">🔑 무료 AI 키 연결 (딱 1번만)</h2>
+      <button class="btn btn-sm" id="clearKeyBtn" type="button" style="display:none;">키 삭제</button>
     </div>
-    <div class="auto-row">
-      <button class="btn btn-green" id="autoDetectBtn" type="button">✨ 자동으로 박스 찾기</button>
-      <button class="btn btn-sm btn-danger" id="clearAutoBtn" type="button">자동점 지우기</button>
+    <div class="card-sub">
+      <a class="link-inline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">구글 AI 스튜디오(무료)</a>에서 키를 복사해 아래에 한 번만 붙여 넣어 주세요.
+      키는 <strong>내 휴대폰 브라우저에만 저장</strong>돼요.
     </div>
-    <div class="slider-row">
-      <span>민감도</span>
-      <input id="sensitivity" type="range" min="15" max="85" value="48">
-      <span id="sensVal">보통</span>
+    <div class="key-row">
+      <input id="geminiKey" class="key-input" type="password" placeholder="AIza... 로 시작하는 Gemini API 키">
+      <button class="btn btn-sm btn-primary" id="saveKeyBtn" type="button">저장</button>
     </div>
-    <div class="status-line" id="statusLine">사진을 넣으면 자동으로 박스 후보를 찾을 수 있어요.</div>
   </div>
 
-  <div class="card">
-    <div class="card-head">
-      <h2 class="card-title">🎨 2단계: 품목별 그룹 &amp; 앞·뒤 줄수(×깊이)</h2>
-      <button class="btn btn-sm" id="addGroupBtn" type="button">+ 품목 추가</button>
-    </div>
-    <div class="groups-list" id="groupsList"></div>
-  </div>
-
-  <div class="quick-tools">
-    <button class="btn btn-sm" id="undoBtn" type="button">↩ 실행 취소</button>
-    <button class="btn btn-sm" id="toggleNumsBtn" type="button">번호 표시 ON</button>
-    <button class="btn btn-sm btn-danger" id="clearAllBtn" type="button">전체 초기화</button>
-  </div>
-
-  <div class="card">
-    <details class="ai-box">
-      <summary>⚙️ 선택 사항: 정밀 AI 자동 인식 (Gemini API 키가 있을 때만)</summary>
-      <div class="card-sub" style="margin-bottom:8px; line-height:1.45;">
-        API 키는 내 휴대폰 브라우저에만 저장되며 외부 서버를 거치지 않아요. 없어도 위 오프라인 자동 스캔 + 터치 카운터는 무료로 무제한 쓸 수 있어요!
-      </div>
-      <input id="geminiKey" class="key-input" type="password" placeholder="Gemini API 키 입력 (선택)">
-      <button class="btn btn-sm btn-primary" id="aiDetectBtn" type="button" style="width:100%;">🧠 Gemini AI로 박스 정밀 찾기</button>
-    </details>
-  </div>
-
-  <input id="memoInput" class="memo-input" type="text" placeholder="메모 입력 (예: 20번 도크 출고 · 랩 포장 전)">
+  <input id="memoInput" class="memo-input" type="text" placeholder="메모 입력 (예: 20번 도크 출고)">
 </div>
 
 <div class="bottom-bar">
   <div class="bottom-inner">
-    <button class="btn" id="copySummaryBtn" type="button">📋 수량 복사</button>
+    <button class="btn" id="copySummaryBtn" type="button">📋 목록 복사</button>
     <button class="btn btn-primary" id="saveImageBtn" type="button">💾 결과 사진 저장</button>
   </div>
 </div>
 
 <script>
 (() => {
-  const PALETTE = [
-    '#f59e0b', // 앰버
-    '#ef4444', // 레드 (비요뜨)
-    '#3b82f6', // 블루 (파머스그릭)
-    '#22c55e', // 그린 (더진한)
-    '#a855f7', // 퍼플
-    '#ec4899', // 핑크
-    '#06b6d4', // 시안
-    '#eab308'  // 옐로
-  ];
+  const PALETTE = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#eab308'];
+  const ANGLE_LABELS = ['1 정면', '2 옆면', '3 뒷면', '4 반대옆', '5 윗면', '6 추가'];
 
-  const DEFAULT_GROUPS = [
-    { id: 'g1', name: 'A 품목 (군용/기본)', color: PALETTE[0], depth: 1 },
-    { id: 'g2', name: 'B 품목 (비요뜨)', color: PALETTE[1], depth: 1 },
-    { id: 'g3', name: 'C 품목 (파머스그릭)', color: PALETTE[2], depth: 1 },
-    { id: 'g4', name: 'D 품목 (더진한/기타)', color: PALETTE[3], depth: 1 }
-  ];
-
-  let groups = loadJSON('bc_groups_v1', DEFAULT_GROUPS);
-  let activeGroupId = groups[0]?.id || 'g1';
-  let points = []; // { id, x, y, groupId, auto }
-  let historyStack = []; // snapshots of points
-  let img = null;
-  let imgW = 0, imgH = 0;
-  let scale = 1;
-  let baseScale = 1;
-  let mode = 'add'; // 'add' | 'del'
-  let showNums = true;
-  let seq = 1;
+  let shots = []; // { id, dataUrl, w, h, canvas }
+  let activeShotIdx = -1;
+  let items = []; // { id, name, count, note, color, boxes: [{x,y}] (for shot 0) }
+  let aiBusy = false;
 
   const cameraInput = document.getElementById('cameraInput');
   const albumInput = document.getElementById('albumInput');
-  const emptyState = document.getElementById('emptyState');
-  const viewport = document.getElementById('viewport');
-  const canvasWrap = document.getElementById('canvasWrap');
-  const canvas = document.getElementById('photoCanvas');
-  const ctx = canvas.getContext('2d');
-  const groupsList = document.getElementById('groupsList');
-  const grandTotalEl = document.getElementById('grandTotal');
+  const shotsCard = document.getElementById('shotsCard');
+  const shotsStrip = document.getElementById('shotsStrip');
+  const shotCountEl = document.getElementById('shotCount');
+  const aiDetectBtn = document.getElementById('aiDetectBtn');
   const statusLine = document.getElementById('statusLine');
-  const sensitivity = document.getElementById('sensitivity');
-  const sensVal = document.getElementById('sensVal');
-  const zoomVal = document.getElementById('zoomVal');
+  const grandTotalEl = document.getElementById('grandTotal');
+  const summaryBody = document.getElementById('summaryBody');
+  const itemsEditor = document.getElementById('itemsEditor');
+  const emptyState = document.getElementById('emptyState');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const previewCtx = previewCanvas.getContext('2d');
+  const previewLabel = document.getElementById('previewLabel');
+  const aiNoteBadge = document.getElementById('aiNoteBadge');
   const memoInput = document.getElementById('memoInput');
   const geminiKeyInput = document.getElementById('geminiKey');
+  const keyBanner = document.getElementById('keyBanner');
+  const keyTitle = document.getElementById('keyTitle');
+  const clearKeyBtn = document.getElementById('clearKeyBtn');
 
-  geminiKeyInput.value = localStorage.getItem('bc_gemini_key') || '';
-  geminiKeyInput.addEventListener('change', () => {
-    localStorage.setItem('bc_gemini_key', geminiKeyInput.value.trim());
-  });
-  memoInput.value = localStorage.getItem('bc_memo') || '';
-  memoInput.addEventListener('input', () => {
-    localStorage.setItem('bc_memo', memoInput.value);
-  });
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function setStatus(msg, kind) {
+    statusLine.className = 'status-line' + (kind ? ' ' + kind : '');
+    statusLine.innerHTML = msg;
+  }
 
-  function loadJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return JSON.parse(JSON.stringify(fallback));
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length ? parsed : JSON.parse(JSON.stringify(fallback));
-    } catch {
-      return JSON.parse(JSON.stringify(fallback));
+  function refreshKeyUI() {
+    const k = (localStorage.getItem('bc_gemini_key') || '').trim();
+    geminiKeyInput.value = k;
+    if (k) {
+      keyBanner.classList.add('ok');
+      keyTitle.textContent = '✅ AI 키 연결 완료 (언제든 자동 분석 가능)';
+      clearKeyBtn.style.display = 'inline-flex';
+    } else {
+      keyBanner.classList.remove('ok');
+      keyTitle.textContent = '🔑 무료 AI 키 연결 (딱 1번만)';
+      clearKeyBtn.style.display = 'none';
     }
   }
-  function saveGroups() {
-    localStorage.setItem('bc_groups_v1', JSON.stringify(groups));
-  }
-  function setStatus(msg, isError) {
-    statusLine.textContent = msg;
-    statusLine.style.color = isError ? '#fca5a5' : '#93c5fd';
-  }
-  function pushHistory() {
-    historyStack.push(JSON.parse(JSON.stringify(points)));
-    if (historyStack.length > 40) historyStack.shift();
-  }
+  refreshKeyUI();
+
+  document.getElementById('saveKeyBtn').addEventListener('click', () => {
+    const v = geminiKeyInput.value.trim();
+    if (!v) { setStatus('Gemini API 키를 붙여 넣어 주세요.', 'err'); return; }
+    localStorage.setItem('bc_gemini_key', v);
+    refreshKeyUI();
+    setStatus('AI 키 저장 완료! 이제 사진을 찍고 <strong>AI 전체 분석</strong>을 눌러 보세요.', 'ok');
+  });
+  clearKeyBtn.addEventListener('click', () => {
+    localStorage.removeItem('bc_gemini_key');
+    refreshKeyUI();
+    setStatus('저장된 AI 키를 삭제했어요.');
+  });
+
+  memoInput.value = localStorage.getItem('bc_memo') || '';
+  memoInput.addEventListener('input', () => localStorage.setItem('bc_memo', memoInput.value));
 
   emptyState.addEventListener('click', () => cameraInput.click());
-  cameraInput.addEventListener('change', handleFile);
-  albumInput.addEventListener('change', handleFile);
+  cameraInput.addEventListener('change', (e) => addFiles(e.target.files, e));
+  albumInput.addEventListener('change', (e) => addFiles(e.target.files, e));
 
-  function handleFile(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        // 적당한 고해상도로 리사이즈 (메모리·속도 균형)
-        const maxSide = 1600;
-        let w = im.naturalWidth, h = im.naturalHeight;
-        if (Math.max(w, h) > maxSide) {
-          const r = maxSide / Math.max(w, h);
-          w = Math.round(w * r);
-          h = Math.round(h * r);
-        }
-        imgW = w; imgH = h;
-        const off = document.createElement('canvas');
-        off.width = w; off.height = h;
-        off.getContext('2d').drawImage(im, 0, 0, w, h);
-        img = off;
-
-        points = [];
-        historyStack = [];
-        canvas.width = w;
-        canvas.height = h;
-        emptyState.style.display = 'none';
-        canvasWrap.style.display = 'block';
-        fitZoom();
-        draw();
-        updateTotals();
-        setStatus('사진 불러오기 완료! "자동으로 박스 찾기"를 누르거나 박스를 바로 톡톡 눌러 주세요.');
-      };
-      im.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
-
-  function fitZoom() {
-    if (!img) return;
-    const vw = Math.max(260, viewport.clientWidth - 4);
-    baseScale = vw / imgW;
-    scale = baseScale;
-    applyZoom();
-  }
-  function applyZoom() {
-    if (!img) return;
-    canvas.style.width = Math.round(imgW * scale) + 'px';
-    canvas.style.height = Math.round(imgH * scale) + 'px';
-    const pct = Math.round((scale / baseScale) * 100);
-    zoomVal.textContent = pct + '%';
-  }
-  document.getElementById('zoomIn').addEventListener('click', () => {
-    if (!img) return;
-    scale = Math.min(baseScale * 4, scale * 1.25);
-    applyZoom();
-  });
-  document.getElementById('zoomOut').addEventListener('click', () => {
-    if (!img) return;
-    scale = Math.max(baseScale * 0.6, scale / 1.25);
-    applyZoom();
-  });
-  document.getElementById('zoomFit').addEventListener('click', fitZoom);
-
-  // 모드 전환
-  const modeAddBtn = document.getElementById('modeAdd');
-  const modeDelBtn = document.getElementById('modeDel');
-  modeAddBtn.addEventListener('click', () => {
-    mode = 'add';
-    modeAddBtn.classList.add('active');
-    modeDelBtn.classList.remove('active');
-  });
-  modeDelBtn.addEventListener('click', () => {
-    mode = 'del';
-    modeDelBtn.classList.add('active');
-    modeAddBtn.classList.remove('active');
-  });
-
-  // 캔버스 탭: 추가 / 기존 점 탭 시 삭제
-  canvas.addEventListener('click', (e) => {
-    if (!img) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * imgW;
-    const y = ((e.clientY - rect.top) / rect.height) * imgH;
-
-    const hitRadius = Math.max(24, Math.min(imgW, imgH) * 0.032) / Math.max(1, scale / baseScale * 0.6);
-    let nearestIdx = -1;
-    let nearestDist = hitRadius;
-    for (let i = 0; i < points.length; i++) {
-      const dx = points[i].x - x;
-      const dy = points[i].y - y;
-      const d = Math.hypot(dx, dy);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearestIdx = i;
+  async function addFiles(fileList, event) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    for (const file of files) {
+      if (shots.length >= 6) {
+        setStatus('최대 6방향(6장)까지 넣을 수 있어요.', 'err');
+        break;
       }
+      const shot = await loadImageFile(file);
+      if (shot) shots.push(shot);
     }
+    event.target.value = '';
+    if (shots.length) {
+      activeShotIdx = shots.length - 1;
+      renderShots();
+      drawPreview();
+      const hasKey = !!(localStorage.getItem('bc_gemini_key') || '').trim();
+      setStatus(
+        hasKey
+          ? `사진 ${shots.length}장 준비 완료! 다른 방향을 더 찍거나 바로 <strong>AI 전체 분석</strong>을 눌러 주세요.`
+          : `사진 ${shots.length}장 추가됨! 아래 <strong>무료 AI 키</strong>를 1번만 저장하면 자동 분석이 바로 돼요.`,
+        hasKey ? 'ok' : ''
+      );
+    }
+  }
 
-    pushHistory();
-    if (nearestIdx !== -1) {
-      points.splice(nearestIdx, 1);
-      setStatus('점 1개 삭제했어요.');
-    } else if (mode === 'add') {
-      points.push({ id: seq++, x, y, groupId: activeGroupId, auto: false });
-      const g = groups.find(v => v.id === activeGroupId);
-      setStatus(`${g ? g.name : '품목'}에 +1 추가!`);
-    }
-    draw();
-    updateTotals();
+  function loadImageFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const maxSide = 1280;
+          let w = im.naturalWidth, h = im.naturalHeight;
+          if (Math.max(w, h) > maxSide) {
+            const r = maxSide / Math.max(w, h);
+            w = Math.round(w * r);
+            h = Math.round(h * r);
+          }
+          const off = document.createElement('canvas');
+          off.width = w; off.height = h;
+          off.getContext('2d').drawImage(im, 0, 0, w, h);
+          resolve({
+            id: Date.now() + Math.random(),
+            w, h,
+            canvas: off,
+            dataUrl: off.toDataURL('image/jpeg', 0.80)
+          });
+        };
+        im.onerror = () => resolve(null);
+        im.src = reader.result;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderShots() {
+    shotCountEl.textContent = String(shots.length);
+    shotsCard.style.display = shots.length ? 'block' : 'none';
+    shotsStrip.innerHTML = '';
+    shots.forEach((s, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'shot-thumb' + (idx === activeShotIdx ? ' active' : '');
+      wrap.addEventListener('click', () => { activeShotIdx = idx; renderShots(); drawPreview(); });
+
+      const imgEl = document.createElement('img');
+      imgEl.src = s.dataUrl;
+
+      const tag = document.createElement('span');
+      tag.className = 'shot-tag';
+      tag.textContent = ANGLE_LABELS[idx] || `${idx+1}`;
+
+      const del = document.createElement('button');
+      del.className = 'shot-del';
+      del.type = 'button';
+      del.textContent = '×';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shots.splice(idx, 1);
+        activeShotIdx = Math.min(activeShotIdx, shots.length - 1);
+        renderShots();
+        drawPreview();
+      });
+
+      wrap.append(imgEl, tag, del);
+      shotsStrip.appendChild(wrap);
+    });
+  }
+
+  document.getElementById('clearShotsBtn').addEventListener('click', () => {
+    shots = [];
+    activeShotIdx = -1;
+    items = [];
+    renderShots();
+    drawPreview();
+    renderItems();
+    setStatus('사진을 모두 비웠어요.');
   });
 
-  function draw(targetCtx, targetW, targetH, withFooter) {
-    const c = targetCtx || ctx;
-    const w = targetW || imgW;
-    const h = targetH || imgH;
-    if (!img) return;
-    c.clearRect(0, 0, w, h);
-    c.drawImage(img, 0, 0, w, h);
+  function drawPreview(targetCtx, shotIdxOverride, withFooter) {
+    const idx = typeof shotIdxOverride === 'number' ? shotIdxOverride : activeShotIdx;
+    if (idx < 0 || !shots[idx]) {
+      emptyState.style.display = 'block';
+      previewCanvas.style.display = 'none';
+      previewLabel.textContent = '사진 미리보기';
+      return;
+    }
+    const s = shots[idx];
+    const c = targetCtx || previewCtx;
+    if (!targetCtx) {
+      emptyState.style.display = 'none';
+      previewCanvas.style.display = 'block';
+      previewCanvas.width = s.w;
+      previewCanvas.height = s.h;
+      previewLabel.textContent = `사진 미리보기 · ${ANGLE_LABELS[idx] || (idx+1)}`;
+    }
+    c.clearRect(0, 0, s.w, s.h);
+    c.drawImage(s.canvas, 0, 0, s.w, s.h);
 
-    // 품목별 번호 계산
-    const gMap = Object.fromEntries(groups.map(g => [g.id, g]));
-    const gCounters = {};
-    const radius = Math.max(15, Math.min(w, h) * 0.022);
-
-    points.forEach((p, idx) => {
-      const g = gMap[p.groupId] || groups[0];
-      gCounters[g.id] = (gCounters[g.id] || 0) + 1;
-      const localNum = gCounters[g.id];
-
-      const px = (p.x / imgW) * w;
-      const py = (p.y / imgH) * h;
-
-      // 그림자 + 원
-      c.save();
-      c.beginPath();
-      c.arc(px, py, radius, 0, Math.PI * 2);
-      c.fillStyle = g.color;
-      c.shadowColor = 'rgba(0,0,0,0.55)';
-      c.shadowBlur = 6;
-      c.fill();
-      c.lineWidth = p.auto ? 2.5 : 3;
-      c.strokeStyle = p.auto ? 'rgba(255,255,255,0.95)' : '#111318';
-      c.stroke();
-
-      if (showNums) {
+    // 각 사진에 해당하는 검출 점이 있으면 표시 (idx === 0 기준 또는 shotIdx 일치)
+    const r = Math.max(14, Math.min(s.w, s.h) * 0.024);
+    items.forEach(item => {
+      const pts = (item.boxesByShot && item.boxesByShot[idx]) || [];
+      pts.forEach((p, i) => {
+        const px = (p.x / 1000) * s.w;
+        const py = (p.y / 1000) * s.h;
+        c.save();
+        c.beginPath();
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.fillStyle = item.color;
+        c.shadowColor = 'rgba(0,0,0,0.6)';
+        c.shadowBlur = 5;
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = '#ffffff';
+        c.stroke();
         c.shadowBlur = 0;
-        c.fillStyle = '#ffffff';
-        c.font = `800 ${Math.round(radius * 1.05)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        c.fillStyle = '#fff';
+        c.font = `800 ${Math.round(r * 1.05)}px -apple-system, sans-serif`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.fillText(String(localNum), px, py + 1);
-      }
-      c.restore();
+        c.fillText(String(i + 1), px, py + 1);
+        c.restore();
+      });
     });
 
     if (withFooter) {
-      const barH = Math.max(78, Math.round(h * 0.085));
-      c.fillStyle = 'rgba(15, 18, 23, 0.88)';
-      c.fillRect(0, h - barH, w, barH);
-
-      const grand = computeGrandTotal();
-      const pad = Math.round(w * 0.025);
+      const grand = computeGrand();
+      const barH = Math.max(96, Math.round(s.h * 0.11));
+      c.fillStyle = 'rgba(15, 18, 23, 0.90)';
+      c.fillRect(0, s.h - barH, s.w, barH);
+      const pad = Math.round(s.w * 0.03);
       const now = new Date();
       const stamp = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
-      const parts = groups
-        .map(g => {
-          const raw = points.filter(p => p.groupId === g.id).length;
-          if (!raw) return null;
-          return g.depth > 1 ? `${g.name} ${raw}×${g.depth}=${raw * g.depth}` : `${g.name} ${raw}`;
-        })
-        .filter(Boolean);
-
       c.fillStyle = '#f59e0b';
-      c.font = `800 ${Math.max(22, Math.round(barH * 0.36))}px -apple-system, "Noto Sans KR", sans-serif`;
-      c.textAlign = 'left';
-      c.textBaseline = 'top';
-      c.fillText(`총 ${grand}박스`, pad, h - barH + Math.round(barH * 0.14));
+      c.font = `800 ${Math.max(22, Math.round(barH * 0.34))}px -apple-system, "Noto Sans KR", sans-serif`;
+      c.textAlign = 'left'; c.textBaseline = 'top';
+      c.fillText(`총 ${grand}박스 (${shots.length}방향 분석)`, pad, s.h - barH + Math.round(barH * 0.12));
 
-      c.fillStyle = '#cbd5e1';
-      c.font = `600 ${Math.max(13, Math.round(barH * 0.2))}px -apple-system, "Noto Sans KR", sans-serif`;
-      const detail = [parts.join(' · '), memoInput.value.trim()].filter(Boolean).join('  |  ');
-      c.fillText(detail || stamp, pad, h - barH + Math.round(barH * 0.58));
+      c.fillStyle = '#e2e8f0';
+      c.font = `600 ${Math.max(13, Math.round(barH * 0.19))}px -apple-system, "Noto Sans KR", sans-serif`;
+      const list = items.filter(v => v.count > 0).map(v => `${v.name} ${v.count}`).join(' · ');
+      const memo = memoInput.value.trim();
+      c.fillText([list, memo].filter(Boolean).join('  |  '), pad, s.h - barH + Math.round(barH * 0.56));
 
       c.textAlign = 'right';
       c.fillStyle = '#94a3b8';
-      c.fillText(stamp, w - pad, h - barH + Math.round(barH * 0.18));
+      c.fillText(stamp, s.w - pad, s.h - barH + Math.round(barH * 0.16));
     }
   }
 
-  function computeGrandTotal() {
-    let total = 0;
-    groups.forEach(g => {
-      const cnt = points.filter(p => p.groupId === g.id).length;
-      total += cnt * (g.depth || 1);
-    });
-    return total;
+  function computeGrand() {
+    return items.reduce((sum, v) => sum + (Number(v.count) || 0), 0);
   }
 
-  function updateTotals() {
-    grandTotalEl.textContent = String(computeGrandTotal());
-    renderGroups();
-  }
+  function renderItems() {
+    const grand = computeGrand();
+    grandTotalEl.textContent = String(grand);
 
-  function renderGroups() {
-    groupsList.innerHTML = '';
-    groups.forEach(g => {
-      const raw = points.filter(p => p.groupId === g.id).length;
-      const eff = raw * (g.depth || 1);
-
-      const row = document.createElement('div');
-      row.className = 'group-item' + (g.id === activeGroupId ? ' active' : '');
-      row.addEventListener('click', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
-        activeGroupId = g.id;
-        renderGroups();
-      });
-
-      const sw = document.createElement('div');
-      sw.className = 'swatch';
-      sw.style.background = g.color;
-
-      const nameInput = document.createElement('input');
-      nameInput.className = 'g-name';
-      nameInput.value = g.name;
-      nameInput.addEventListener('click', () => { activeGroupId = g.id; });
-      nameInput.addEventListener('input', () => {
-        g.name = nameInput.value;
-        saveGroups();
-      });
-
-      const depthBox = document.createElement('div');
-      depthBox.className = 'depth-box';
-      const minus = document.createElement('button');
-      minus.type = 'button'; minus.textContent = '−';
-      minus.addEventListener('click', () => {
-        g.depth = Math.max(1, (g.depth || 1) - 1);
-        saveGroups(); updateTotals();
-      });
-      const dLabel = document.createElement('span');
-      dLabel.textContent = `×${g.depth || 1}`;
-      const plus = document.createElement('button');
-      plus.type = 'button'; plus.textContent = '+';
-      plus.addEventListener('click', () => {
-        g.depth = Math.min(20, (g.depth || 1) + 1);
-        saveGroups(); updateTotals();
-      });
-      depthBox.append(minus, dLabel, plus);
-
-      const cnt = document.createElement('div');
-      cnt.className = 'g-count';
-      cnt.style.color = g.color;
-      cnt.innerHTML = g.depth > 1
-        ? `${eff}개<small>앞면 ${raw}×${g.depth}</small>`
-        : `${raw}개`;
-
-      row.append(sw, nameInput, depthBox, cnt);
-      groupsList.appendChild(row);
-    });
-  }
-
-  document.getElementById('addGroupBtn').addEventListener('click', () => {
-    const idx = groups.length;
-    const color = PALETTE[idx % PALETTE.length];
-    const id = 'g' + Date.now();
-    groups.push({ id, name: `새 품목 ${idx + 1}`, color, depth: 1 });
-    activeGroupId = id;
-    saveGroups();
-    updateTotals();
-  });
-
-  document.getElementById('undoBtn').addEventListener('click', () => {
-    if (!historyStack.length) return;
-    points = historyStack.pop();
-    draw();
-    updateTotals();
-    setStatus('직전 작업을 되돌렸어요.');
-  });
-
-  document.getElementById('toggleNumsBtn').addEventListener('click', (e) => {
-    showNums = !showNums;
-    e.target.textContent = showNums ? '번호 표시 ON' : '번호 표시 OFF';
-    draw();
-  });
-
-  document.getElementById('clearAutoBtn').addEventListener('click', () => {
-    const before = points.length;
-    pushHistory();
-    points = points.filter(p => !p.auto);
-    draw(); updateTotals();
-    setStatus(`자동으로 찍힌 점 ${before - points.length}개를 지웠어요.`);
-  });
-
-  document.getElementById('clearAllBtn').addEventListener('click', () => {
-    if (!points.length) return;
-    pushHistory();
-    points = [];
-    draw(); updateTotals();
-    setStatus('모든 점을 초기화했어요.');
-  });
-
-  sensitivity.addEventListener('input', () => {
-    const v = Number(sensitivity.value);
-    sensVal.textContent = v < 35 ? '덜 잡기' : (v > 65 ? '많이 잡기' : '보통');
-  });
-
-  // 1) 오프라인 자동 박스 후보 스캔 (에지/윤곽 기반 직사각형 덩어리 검출)
-  document.getElementById('autoDetectBtn').addEventListener('click', () => {
-    if (!img) {
-      setStatus('먼저 사진을 찍거나 골라 주세요!', true);
+    if (!items.length) {
+      summaryBody.innerHTML = '<tr><td colspan="2" style="color:var(--muted); font-size:12.5px; text-align:center; padding:12px 0;">아직 분석된 박스가 없어요.</td></tr>';
+      itemsEditor.innerHTML = '';
       return;
     }
-    setStatus('박스 윤곽선을 분석 중이에요...');
-    setTimeout(() => {
-      try {
-        const candidates = detectBoxesOffline(img, Number(sensitivity.value));
-        pushHistory();
-        // 기존 자동점은 교체, 사용자가 직접 찍은 점은 유지!
-        points = points.filter(p => !p.auto);
-        let added = 0;
-        for (const c of candidates) {
-          // 사용자가 이미 찍어 둔 점 근처는 중복 방지
-          const dup = points.some(p => Math.hypot(p.x - c.x, p.y - c.y) < Math.min(imgW, imgH) * 0.04);
-          if (!dup) {
-            points.push({ id: seq++, x: c.x, y: c.y, groupId: activeGroupId, auto: true });
-            added++;
-          }
-        }
-        draw();
-        updateTotals();
-        if (added === 0) {
-          setStatus('윤곽이 흐릿해 자동으로 못 찾았어요. 민감도를 올리거나 박스를 직접 톡톡 눌러 주세요!', true);
-        } else {
-          setStatus(`후보 ${added}개 자동 표시 완료! 틀린 점은 탭해서 삭제, 빠진 박스는 탭해서 추가해 주세요.`);
-        }
-      } catch (err) {
-        setStatus('분석 중 오류가 났어요: ' + err.message, true);
+
+    let html = '';
+    items.forEach(item => {
+      html += `<tr>
+        <td><span class="swatch-dot" style="background:${item.color};"></span>${escapeHtml(item.name)}</td>
+        <td class="num" style="color:${item.color};">${item.count}박스</td>
+      </tr>`;
+    });
+    html += `<tr class="total-row">
+      <td>총합</td>
+      <td class="num">${grand}박스</td>
+    </tr>`;
+    summaryBody.innerHTML = html;
+
+    itemsEditor.innerHTML = '';
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+
+      const dot = document.createElement('div');
+      dot.style.cssText = `width:12px;height:12px;border-radius:50%;background:${item.color};`;
+
+      const nameIn = document.createElement('input');
+      nameIn.className = 'item-name-input';
+      nameIn.value = item.name;
+      nameIn.addEventListener('input', () => {
+        item.name = nameIn.value;
+        updateTableOnly();
+      });
+
+      const qbox = document.createElement('div');
+      qbox.className = 'qty-box';
+      const mBtn = document.createElement('button');
+      mBtn.type = 'button'; mBtn.textContent = '−';
+      mBtn.addEventListener('click', () => {
+        item.count = Math.max(0, (item.count || 0) - 1);
+        renderItems();
+      });
+      const qSpan = document.createElement('span');
+      qSpan.textContent = String(item.count || 0);
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button'; pBtn.textContent = '+';
+      pBtn.addEventListener('click', () => {
+        item.count = (item.count || 0) + 1;
+        renderItems();
+      });
+      qbox.append(mBtn, qSpan, pBtn);
+
+      row.append(dot, nameIn, qbox);
+      if (item.note) {
+        const note = document.createElement('div');
+        note.className = 'item-note';
+        note.textContent = item.note;
+        row.appendChild(note);
       }
-    }, 30);
-  });
-
-  function detectBoxesOffline(srcCanvas, sens) {
-    // 고속 분석용 다운샘플
-    const maxW = 360;
-    const r = Math.min(1, maxW / srcCanvas.width);
-    const w = Math.max(80, Math.round(srcCanvas.width * r));
-    const h = Math.max(80, Math.round(srcCanvas.height * r));
-
-    const off = document.createElement('canvas');
-    off.width = w; off.height = h;
-    const octx = off.getContext('2d');
-    octx.drawImage(srcCanvas, 0, 0, w, h);
-    const data = octx.getImageData(0, 0, w, h).data;
-
-    // 그레이스케일
-    const gray = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      gray[i] = 0.299 * data[i*4] + 0.587 * data[i*4+1] + 0.114 * data[i*4+2];
-    }
-
-    // 수평·수직 Sobel 그래디언트로 박스 경계선 강조
-    const thresh = Math.max(18, 86 - sens * 0.78);
-    const edge = new Uint8Array(w * h);
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        const gx = Math.abs(
-          -gray[i-w-1] + gray[i-w+1]
-          -2*gray[i-1] + 2*gray[i+1]
-          -gray[i+w-1] + gray[i+w+1]
-        );
-        const gy = Math.abs(
-          -gray[i-w-1] - 2*gray[i-w] - gray[i-w+1]
-          +gray[i+w-1] + 2*gray[i+w] + gray[i+w+1]
-        );
-        const mag = (gx + gy) * 0.5;
-        if (mag > thresh) edge[i] = 1;
-      }
-    }
-
-    // 경계를 제외한 "내부 면적"이 있는 박스 덩어리 연결요소 찾기 (중앙 영역 위주)
-    const interior = new Uint8Array(w * h);
-    for (let y = 2; y < h - 2; y++) {
-      for (let x = 2; x < w - 2; x++) {
-        const i = y * w + x;
-        if (!edge[i] && !edge[i-1] && !edge[i+1] && !edge[i-w] && !edge[i+w]) {
-          interior[i] = 1;
-        }
-      }
-    }
-
-    const visited = new Uint8Array(w * h);
-    const minArea = Math.max(160, Math.round((w * h) * 0.0028));
-    const maxArea = Math.round((w * h) * 0.16);
-    const found = [];
-
-    const stack = [];
-    for (let y = Math.round(h * 0.06); y < Math.round(h * 0.90); y += 2) {
-      for (let x = Math.round(w * 0.04); x < Math.round(w * 0.96); x += 2) {
-        const start = y * w + x;
-        if (!interior[start] || visited[start]) continue;
-
-        let area = 0, sumX = 0, sumY = 0;
-        let minX = x, maxX = x, minY = y, maxY = y;
-        stack.length = 0;
-        stack.push(start);
-        visited[start] = 1;
-
-        while (stack.length) {
-          const cur = stack.pop();
-          const cx = cur % w;
-          const cy = (cur - cx) / w;
-          area++;
-          sumX += cx; sumY += cy;
-          if (cx < minX) minX = cx;
-          if (cx > maxX) maxX = cx;
-          if (cy < minY) minY = cy;
-          if (cy > maxY) maxY = cy;
-
-          if (cx > 1 && interior[cur-1] && !visited[cur-1]) { visited[cur-1] = 1; stack.push(cur-1); }
-          if (cx < w-2 && interior[cur+1] && !visited[cur+1]) { visited[cur+1] = 1; stack.push(cur+1); }
-          if (cy > 1 && interior[cur-w] && !visited[cur-w]) { visited[cur-w] = 1; stack.push(cur-w); }
-          if (cy < h-2 && interior[cur+w] && !visited[cur+w]) { visited[cur+w] = 1; stack.push(cur+w); }
-        }
-
-        if (area < minArea || area > maxArea) continue;
-        const bw = maxX - minX + 1;
-        const bh = maxY - minY + 1;
-        const rectFill = area / (bw * bh);
-        const aspect = bw / bh;
-        // 박스 면 비율: 너무 가늘거나 찌그러진 배경 조각 제외
-        if (rectFill < 0.36) continue;
-        if (aspect < 0.35 || aspect > 6.5) continue;
-
-        const cx = (sumX / area) / r;
-        const cy = (sumY / area) / r;
-        found.push({ x: cx, y: cy, area });
-      }
-    }
-
-    // 큰 박스 순으로 정렬 후 너무 가까운 중복 점 제거
-    found.sort((a, b) => b.area - a.area);
-    const minDist = Math.min(srcCanvas.width, srcCanvas.height) * 0.055;
-    const finalPts = [];
-    for (const f of found) {
-      if (finalPts.length >= 120) break;
-      if (finalPts.some(p => Math.hypot(p.x - f.x, p.y - f.y) < minDist)) continue;
-      finalPts.push({ x: f.x, y: f.y });
-    }
-    return finalPts;
+      itemsEditor.appendChild(row);
+    });
   }
 
-  // 2) 선택 사항: Gemini Vision API로 정밀 박스 중심점 찾기
-  document.getElementById('aiDetectBtn').addEventListener('click', async () => {
-    if (!img) { setStatus('먼저 사진을 올려 주세요!', true); return; }
-    const key = geminiKeyInput.value.trim();
-    if (!key) { setStatus('Gemini API 키를 먼저 입력해 주세요.', true); return; }
+  function updateTableOnly() {
+    const grand = computeGrand();
+    grandTotalEl.textContent = String(grand);
+    let html = '';
+    items.forEach(item => {
+      html += `<tr>
+        <td><span class="swatch-dot" style="background:${item.color};"></span>${escapeHtml(item.name)}</td>
+        <td class="num" style="color:${item.color};">${item.count}박스</td>
+      </tr>`;
+    });
+    html += `<tr class="total-row"><td>총합</td><td class="num">${grand}박스</td></tr>`;
+    summaryBody.innerHTML = html;
+  }
 
-    setStatus('Gemini AI로 박스 위치를 정밀하게 찾는 중...');
+  document.getElementById('addItemBtn').addEventListener('click', () => {
+    items.push({
+      id: 'm_' + Date.now(),
+      name: `직접 추가 품목 ${items.length + 1}`,
+      count: 1,
+      note: '직접 추가',
+      color: PALETTE[items.length % PALETTE.length],
+      boxesByShot: {}
+    });
+    renderItems();
+  });
+
+  // 핵심: 다각도 사진 1~6장을 Gemini Vision AI에 한 번에 전달해 중복 제거 + 제품명/수량 집계!
+  aiDetectBtn.addEventListener('click', async () => {
+    if (aiBusy) return;
+    if (!shots.length) {
+      setStatus('먼저 위에서 팔레트 사진을 1장 이상 찍거나 골라 주세요!', 'err');
+      return;
+    }
+    const key = (localStorage.getItem('bc_gemini_key') || geminiKeyInput.value).trim();
+    if (!key) {
+      setStatus('아래 <strong>무료 AI 키 연결</strong> 칸에 Gemini API 키를 한 번만 저장해 주세요!', 'err');
+      keyBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    aiBusy = true;
+    aiDetectBtn.disabled = true;
+    aiDetectBtn.textContent = `⏳ AI가 ${shots.length}방향 사진 통합 분석 중...`;
+    setStatus(`사진 ${shots.length}장을 함께 보며 제품명 확인과 중복 제거를 하고 있어요... (약 4~12초)`);
+
     try {
-      const b64 = img.toDataURL('image/jpeg', 0.82).split(',')[1];
-      const prompt = 'Find every visible cardboard box or milk/yogurt carton box stacked on the main pallet in the foreground. Ignore tiny background boxes far away. Return ONLY JSON array of center coordinates normalized 0..1000 like [{"x":500,"y":400}].';
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
-            ]
-          }]
-        })
-      });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const json = await resp.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const match = text.match(/\[[\s\S]*\]/);
-      if (!match) throw new Error('좌표 JSON을 읽지 못했어요.');
-      const arr = JSON.parse(match[0]);
-      pushHistory();
-      points = points.filter(p => !p.auto);
-      let added = 0;
-      for (const item of arr) {
-        if (typeof item.x !== 'number' || typeof item.y !== 'number') continue;
-        points.push({
-          id: seq++,
-          x: (item.x / 1000) * imgW,
-          y: (item.y / 1000) * imgH,
-          groupId: activeGroupId,
-          auto: true
+      const prompt = [
+        `당신은 물류창고 팔레트 박스 검수 AI입니다. 첨부된 ${shots.length}장의 사진은 같은 팔레트를 서로 다른 방향에서 찍은 것입니다.`,
+        '1. 멀리 배경에 보이는 다른 팔레트 박스는 무시하세요.',
+        '2. 투명 랩으로 감겨 있거나 크기가 서로 다른 박스도 정확히 구분하세요.',
+        '3. 여러 각도에 동시에 보이는 같은 모서리 박스는 중복으로 세지 말고 **1개**로 합산하세요.',
+        '4. 각 사진에서 보이는 박스의 중심 좌표(0~1000 정규화)를 shotIndex별로 표시하세요.',
+        '반드시 아래 JSON 형식으로만 답하세요 (설명 문장 금지):',
+        '{"items":[{"name":"한국어 제품명(예: 비요뜨 초코링 / 파머스그릭 / 서울우유 군용 200mL / 더진한 플레인 요거트)","totalCount":16,"note":"예: 앞면 4×4, 옆면 2줄 추정 (겹침 제외)","shots":[{"shotIndex":0,"boxes":[{"x":500,"y":400}]}]}],"overallNote":"전체 적재 요약(예: 랩 반사/안쪽 가림 주의)"}'
+      ].join('\n');
+
+      const parts = [{ text: prompt }];
+      shots.forEach((s, idx) => {
+        parts.push({ text: `[사진 shotIndex=${idx} (${ANGLE_LABELS[idx] || (idx+1)})]` });
+        parts.push({
+          inline_data: {
+            mime_type: 'image/jpeg',
+            data: s.dataUrl.split(',')[1]
+          }
         });
-        added++;
+      });
+
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let jsonResp = null;
+      let lastErr = '';
+      for (const model of models) {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json'
+              }
+            })
+          }
+        );
+        if (resp.ok) {
+          jsonResp = await resp.json();
+          break;
+        }
+        const errText = await resp.text().catch(() => '');
+        lastErr = `HTTP ${resp.status} ${errText.slice(0, 140)}`;
       }
-      draw(); updateTotals();
-      setStatus(`Gemini AI가 박스 ${added}개를 찾았어요! 틀린 것만 톡톡 고쳐 주세요.`);
+      if (!jsonResp) throw new Error(lastErr || 'API 호출 실패');
+
+      const rawText = jsonResp?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('응답 JSON을 읽지 못했어요.');
+      const parsed = JSON.parse(jsonMatch[0]);
+      const aiItems = Array.isArray(parsed.items) ? parsed.items : [];
+      if (!aiItems.length) throw new Error('인식된 박스가 없어요. 밝고 가깝게 다시 찍어 주세요.');
+
+      items = aiItems.map((it, idx) => {
+        const boxesByShot = {};
+        if (Array.isArray(it.shots)) {
+          it.shots.forEach(sh => {
+            if (typeof sh.shotIndex === 'number' && Array.isArray(sh.boxes)) {
+              boxesByShot[sh.shotIndex] = sh.boxes.filter(b => typeof b.x === 'number' && typeof b.y === 'number');
+            }
+          });
+        }
+        const fallbackCnt = Object.values(boxesByShot).reduce((a, b) => a + b.length, 0);
+        const total = typeof it.totalCount === 'number' && it.totalCount > 0 ? Math.round(it.totalCount) : fallbackCnt;
+        return {
+          id: 'ai_' + idx + '_' + Date.now(),
+          name: String(it.name || `품목 ${idx+1}`).trim(),
+          count: total,
+          note: String(it.note || '').trim(),
+          color: PALETTE[idx % PALETTE.length],
+          boxesByShot
+        };
+      });
+
+      aiNoteBadge.textContent = parsed.overallNote ? String(parsed.overallNote).slice(0, 42) : `${shots.length}방향 분석`;
+      renderItems();
+      drawPreview();
+      setStatus(`✅ <strong>${items.length}개 품목 · 총 ${computeGrand()}박스</strong> 분석 완료! 안쪽 가려진 수량은 아래 <strong>− / +</strong> 버튼으로 바로 보정해 주세요.`, 'ok');
     } catch (err) {
-      setStatus('AI 인식 실패: ' + err.message, true);
+      setStatus('AI 분석 실패: ' + escapeHtml(err.message), 'err');
+    } finally {
+      aiBusy = false;
+      aiDetectBtn.disabled = false;
+      aiDetectBtn.textContent = '🧠 AI 전체 분석 (중복 제거 · 제품별 수량)';
     }
   });
 
-  // 수량 복사
   document.getElementById('copySummaryBtn').addEventListener('click', async () => {
-    const grand = computeGrandTotal();
-    const lines = [`[박스 카운트] 총 ${grand}박스`];
-    groups.forEach(g => {
-      const raw = points.filter(p => p.groupId === g.id).length;
-      if (!raw) return;
-      lines.push(g.depth > 1
-        ? `- ${g.name}: ${raw} × ${g.depth}줄 = ${raw * g.depth}박스`
-        : `- ${g.name}: ${raw}박스`);
+    const grand = computeGrand();
+    const lines = [`[박스 카운트] 총 ${grand}박스 (${shots.length}방향)`];
+    items.forEach(v => {
+      if (v.count > 0) lines.push(`- ${v.name}: ${v.count}박스`);
     });
     if (memoInput.value.trim()) lines.push(`메모: ${memoInput.value.trim()}`);
     const text = lines.join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      setStatus('수량 요약을 클립보드에 복사했어요!');
+      setStatus('제품별 수량 목록을 복사했어요!', 'ok');
     } catch {
       prompt('아래 내용을 복사해 주세요:', text);
     }
   });
 
-  // 결과 사진 저장
   document.getElementById('saveImageBtn').addEventListener('click', () => {
-    if (!img) { setStatus('먼저 사진을 올려 주세요!', true); return; }
+    if (!shots.length || activeShotIdx < 0) {
+      setStatus('먼저 사진을 올려 주세요!', 'err');
+      return;
+    }
+    const s = shots[activeShotIdx];
     const out = document.createElement('canvas');
-    out.width = imgW;
-    out.height = imgH;
-    draw(out.getContext('2d'), imgW, imgH, true);
+    out.width = s.w; out.height = s.h;
+    drawPreview(out.getContext('2d'), activeShotIdx, true);
     const a = document.createElement('a');
     const now = new Date();
     const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
     a.download = `box-count-${ts}.jpg`;
     a.href = out.toDataURL('image/jpeg', 0.92);
     a.click();
-    setStatus('번호 점과 합계가 찍힌 결과 사진을 저장했어요!');
+    setStatus('결과 사진을 저장했어요!', 'ok');
   });
 
-  renderGroups();
+  renderItems();
 })();
 </script>
 </body>
