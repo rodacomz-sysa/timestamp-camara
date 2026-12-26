@@ -328,7 +328,7 @@
       <div class="card-sub">앞면·옆면·뒷면·윗면을 찍고 <strong>AI 전체 분석</strong>을 누르면 가로×세로 계산 + 중복 제거로 합산해요!</div>
     </div>
 
-    <button class="btn btn-ai" id="aiDetectBtn" type="button">🧠 AI 전체 분석 (중복 제거 · 제품별 수량)</button>
+    <button class="btn btn-ai" id="aiDetectBtn" type="button">🎯 현재 사진 번호 마킹 (CountThings 방식)</button>
   </div>
 
   <!-- 모드 2: 실시간 카메라 스캔 -->
@@ -402,7 +402,10 @@
         <div class="title">팔레트를 여러 방향에서 찍어 주세요</div>
         <div class="sub">1장만 찍어도 되고, <strong>앞·옆·뒤·위</strong> 2~6장을 찍으면<br>AI가 중복을 빼고 제품별로 합산해 드려요.</div>
       </div>
-      <canvas id="previewCanvas"></canvas>
+      <canvas id="previewCanvas" style="touch-action:manipulation; cursor:crosshair;"></canvas>
+      <div id="tapHint" style="display:none; width:100%; font-size:11.5px; color:#fbbf24; text-align:center; padding:6px 8px; background:rgba(245,158,11,0.12); border-top:1px solid rgba(245,158,11,0.28);">
+        👆 <strong>번호 점 탭</strong> = 삭제 · <strong>빈 박스 탭</strong> = 점 추가 (선택된 품목)
+      </div>
     </div>
   </div>
 
@@ -690,26 +693,44 @@
     }
   }
 
-  // thinkingBudget: 0 적용 (미지원 모델이면 자동 재시도)
+  async function fetchWithRetry(url, opts, retries = 1, timeoutMs = 45000) {
+    let lastErr;
+    for (let i = 0; i <= retries; i++) {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { ...opts, signal: ac.signal });
+        clearTimeout(timer);
+        return resp;
+      } catch (e) {
+        clearTimeout(timer);
+        lastErr = e;
+        if (i < retries) await new Promise(r => setTimeout(r, 450));
+      }
+    }
+    if (lastErr && lastErr.name === 'AbortError') throw new Error('응답 시간 초과(45초). 다시 눌러 주세요.');
+    throw new Error('구글 AI 서버 연결 실패(크롬으로 열기·네트워크 확인)');
+  }
+
+  // 정확도(사진: thinkingBudget 1024) / 속도(실시간: thinkingBudget 0) 자동 조절
   async function callGemini(parts, key, preferFast) {
     const candidates = await getCandidateModels(key, preferFast);
+    const budget = preferFast ? 0 : 1024;
     let lastErr = '';
     for (const model of candidates) {
-      const cfgBase = { temperature: 0.1, responseMimeType: 'application/json' };
-      const bodyWithNoThink = {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      const cfgBase = { temperature: 0.0, responseMimeType: 'application/json' };
+      const bodyWithThink = {
         contents: [{ parts }],
-        generationConfig: /2\.5|3/.test(model) ? { ...cfgBase, thinkingConfig: { thinkingBudget: 0 } } : cfgBase
+        generationConfig: /2\.5|3/.test(model) ? { ...cfgBase, thinkingConfig: { thinkingBudget: budget } } : cfgBase
       };
-      let resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyWithNoThink) }
-      );
+      let resp = await fetchWithRetry(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyWithThink)
+      });
       if (!resp.ok && resp.status === 400) {
-        // thinkingConfig 미지원 시 제외하고 1회 즉시 재시도
-        resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: cfgBase }) }
-        );
+        resp = await fetchWithRetry(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: cfgBase })
+        });
       }
       if (resp.ok) return { data: await resp.json(), model };
       const errText = await resp.text().catch(() => '');
@@ -771,7 +792,7 @@
       reader.onload = () => {
         const im = new Image();
         im.onload = () => {
-          const maxSide = 1024;
+          const maxSide = 896;
           let w = im.naturalWidth, h = im.naturalHeight;
           if (Math.max(w, h) > maxSide) {
             const r = maxSide / Math.max(w, h);
@@ -780,7 +801,7 @@
           const off = document.createElement('canvas');
           off.width = w; off.height = h;
           off.getContext('2d').drawImage(im, 0, 0, w, h);
-          resolve({ id: Date.now() + Math.random(), w, h, canvas: off, dataUrl: off.toDataURL('image/jpeg', 0.76) });
+          resolve({ id: Date.now() + Math.random(), w, h, canvas: off, dataUrl: off.toDataURL('image/jpeg', 0.72) });
         };
         im.onerror = () => resolve(null);
         im.src = reader.result;
@@ -842,9 +863,11 @@
 
   function drawPreview(targetCtx, shotIdxOverride, withFooter) {
     const idx = typeof shotIdxOverride === 'number' ? shotIdxOverride : activeShotIdx;
+    const tapHint = document.getElementById('tapHint');
     if (idx < 0 || !shots[idx]) {
       emptyState.style.display = 'block';
       previewCanvas.style.display = 'none';
+      if (tapHint) tapHint.style.display = 'none';
       previewLabel.textContent = '사진 미리보기';
       return;
     }
@@ -853,6 +876,7 @@
     if (!targetCtx) {
       emptyState.style.display = 'none';
       previewCanvas.style.display = 'block';
+      if (tapHint) tapHint.style.display = 'block';
       previewCanvas.width = s.w; previewCanvas.height = s.h;
       previewLabel.textContent = `사진 미리보기 · ${ANGLE_LABELS[idx] || (idx+1)}`;
     }
@@ -914,23 +938,26 @@
         return;
       }
 
-      aiDetectBtn.textContent = `⏳ 고속 분석 중 (${shots.length}장)...`;
-      setStatus(`사진 ${shots.length}장 고속 분석 중... (가로×세로 층수 계산 · 중복 제거)`);
+      const s = shots[activeShotIdx];
+      aiDetectBtn.textContent = '⏳ 정밀 번호 마킹 중...';
+      setStatus('보이는 박스마다 번호 점을 찍고 있어요... (잠깐만요!)');
 
       const prompt = [
-        `물류 팔레트 박스 검수 AI입니다. 사진 ${shots.length}장은 같은 팔레트의 서로 다른 방향입니다.`,
-        '1. 멀리 배경 박스는 무시하세요.',
-        '2. 바로 대충 세지 말고 각 품목마다 **가로(열)×세로(층)** 구조를 계산하고, 여러 사진에 겹쳐 보이는 모서리 박스는 중복 제거해 **totalCount**를 정하세요.',
+        '당신은 CountThings 방식의 정밀 물류 박스 마킹 AI입니다.',
+        '[절대 규칙]',
+        '1. 안 보이는 뒷줄·옆줄을 절대 추측하거나 곱하지 마세요!',
+        '2. 오직 **이 사진에서 실제로 보이는 앞쪽 주요 팔레트의 개별 박스 정면마다 정확히 점 1개씩** 중심 좌표(x, y: 0~1000 정규화)를 찍으세요.',
+        '3. 멀리 배경 박스나 같은 박스의 옆면·윗면은 중복으로 찍지 마세요.',
+        '4. 아래 내장 제품 도감 18종의 색상·규격·바코드 특징으로 정확한 제품명을 매칭하세요.',
         getSkuHint(),
-        'JSON으로만 응답:',
-        '{"items":[{"name":"제품명","grid":"예: 앞면 4×3, 깊이 2줄 추정","totalCount":24,"shots":[{"shotIndex":0,"boxes":[{"x":500,"y":400}]}]}],"overallNote":"짧은 요약"}'
+        'JSON으로만 응답 (점 개수가 곧 보이는 수량):',
+        '{"items":[{"name":"정확한 도감 제품명","boxes":[{"x":500,"y":400}]}]}'
       ].join('\n');
 
-      const parts = [{ text: prompt }];
-      shots.forEach((s, idx) => {
-        parts.push({ text: `[shotIndex=${idx} ${ANGLE_LABELS[idx] || (idx+1)}]` });
-        parts.push({ inline_data: { mime_type: 'image/jpeg', data: s.dataUrl.split(',')[1] } });
-      });
+      const parts = [
+        { text: prompt },
+        { inline_data: { mime_type: 'image/jpeg', data: s.dataUrl.split(',')[1] } }
+      ];
 
       const { data, model } = await callGemini(parts, key, false);
       const sec = ((performance.now() - t0) / 1000).toFixed(1);
@@ -942,35 +969,30 @@
       if (!aiItems.length) throw new Error('인식된 박스가 없어요.');
 
       items = aiItems.map((it, idx) => {
-        const boxesByShot = {};
-        if (Array.isArray(it.shots)) {
-          it.shots.forEach(sh => {
-            if (typeof sh.shotIndex === 'number' && Array.isArray(sh.boxes)) {
-              boxesByShot[sh.shotIndex] = sh.boxes.filter(b => typeof b.x === 'number' && typeof b.y === 'number');
-            }
-          });
-        }
-        const fallbackCnt = Object.values(boxesByShot).reduce((a, b) => a + b.length, 0);
-        const total = typeof it.totalCount === 'number' && it.totalCount > 0 ? Math.round(it.totalCount) : fallbackCnt;
+        const pts = Array.isArray(it.boxes)
+          ? it.boxes.filter(b => typeof b.x === 'number' && typeof b.y === 'number' && b.x >= 0 && b.x <= 1000 && b.y >= 0 && b.y <= 1000)
+          : [];
         return {
           id: 'ai_' + idx + '_' + Date.now(),
           name: String(it.name || `품목 ${idx+1}`).trim(),
-          count: total,
-          note: String(it.grid || it.note || '').trim(),
+          depth: 1,
+          count: pts.length,
+          note: `보이는 ${pts.length}개 × 1줄`,
           color: PALETTE[idx % PALETTE.length],
-          boxesByShot
+          boxesByShot: { [activeShotIdx]: pts }
         };
-      });
+      }).filter(v => v.count > 0);
+      window.__activeItemId = items.length ? items[0].id : null;
 
       aiNoteBadge.textContent = `${model.replace(/^gemini-/, '')} · ${sec}초`;
       renderItems(); drawPreview();
-      setStatus(`✅ <strong>${items.length}개 품목 · 총 ${computeGrand()}박스</strong> (${sec}초 · ${model})`, 'ok');
+      setStatus(`✅ 마킹 완료: <strong>${items.length}개 품목 · 총 ${computeGrand()}박스</strong> (${sec}초) · 틀린 점은 탭해서 삭제, 빠진 박스는 탭해서 추가!`, 'ok');
     } catch (err) {
       setStatus('분석 실패: ' + escapeHtml(err.message), 'err');
     } finally {
       aiBusy = false;
       aiDetectBtn.disabled = false;
-      aiDetectBtn.textContent = '🧠 AI 전체 분석 (중복 제거 · 제품별 수량)';
+      aiDetectBtn.textContent = '🎯 현재 사진 번호 마킹 (CountThings 방식)';
     }
   });
 
@@ -1162,23 +1184,45 @@
     }
     updateTableOnly();
     itemsEditor.innerHTML = '';
+    if (!window.__activeItemId && items.length) window.__activeItemId = items[0].id;
     items.forEach(item => {
+      const isSel = window.__activeItemId === item.id;
       const row = document.createElement('div'); row.className = 'item-row';
-      const dot = document.createElement('div'); dot.style.cssText = `width:12px;height:12px;border-radius:50%;background:${item.color};`;
+      if (isSel) row.style.cssText = `outline:2px solid ${item.color}; border-radius:10px;`;
+      row.addEventListener('click', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+        window.__activeItemId = item.id; renderItems();
+      });
+      const dot = document.createElement('div'); dot.style.cssText = `width:12px;height:12px;border-radius:50%;background:${item.color};cursor:pointer;`;
       const nameIn = document.createElement('input'); nameIn.className = 'item-name-input'; nameIn.value = item.name;
       nameIn.addEventListener('input', () => { item.name = nameIn.value; updateTableOnly(); });
+      const dSel = document.createElement('select');
+      dSel.style.cssText = 'background:#1e2430;color:#eef2ff;border:1px solid #334155;border-radius:6px;padding:4px 5px;font-size:12px;margin-right:4px;';
+      const curD = item.depth || 1;
+      [1,2,3,4,5].forEach(d => {
+        const op = document.createElement('option'); op.value = String(d); op.textContent = `×${d}줄`;
+        if (d === curD) op.selected = true; dSel.appendChild(op);
+      });
+      dSel.addEventListener('change', () => {
+        item.depth = Number(dSel.value) || 1;
+        const pts = (item.boxesByShot && item.boxesByShot[activeShotIdx]) || [];
+        if (pts.length) {
+          item.count = pts.length * item.depth;
+          item.note = `보이는 ${pts.length}개 × ${item.depth}줄`;
+        }
+        renderItems();
+      });
       const qbox = document.createElement('div'); qbox.className = 'qty-box';
       const mBtn = document.createElement('button'); mBtn.type = 'button'; mBtn.textContent = '−';
       mBtn.addEventListener('click', () => { item.count = Math.max(0, (item.count || 0) - 1); renderItems(); });
       const qSpan = document.createElement('span'); qSpan.textContent = String(item.count || 0);
       const pBtn = document.createElement('button'); pBtn.type = 'button'; pBtn.textContent = '+';
       pBtn.addEventListener('click', () => { item.count = (item.count || 0) + 1; renderItems(); });
-      qbox.append(mBtn, qSpan, pBtn);
+      qbox.append(dSel, mBtn, qSpan, pBtn);
       row.append(dot, nameIn, qbox);
-      if (item.note) {
-        const note = document.createElement('div'); note.className = 'item-note'; note.textContent = item.note;
-        row.appendChild(note);
-      }
+      const note = document.createElement('div'); note.className = 'item-note';
+      note.textContent = (isSel ? '✏️ 점 찍기 선택됨 · ' : '') + (item.note || '');
+      row.appendChild(note);
       itemsEditor.appendChild(row);
     });
   }
@@ -1192,6 +1236,46 @@
     html += `<tr class="total-row"><td>총합</td><td class="num">${grand}박스</td></tr>`;
     summaryBody.innerHTML = html;
   }
+
+  previewCanvas.addEventListener('click', (ev) => {
+    if (activeShotIdx < 0 || !shots[activeShotIdx]) return;
+    const rect = previewCanvas.getBoundingClientRect();
+    const nx = ((ev.clientX - rect.left) / rect.width) * 1000;
+    const ny = ((ev.clientY - rect.top) / rect.height) * 1000;
+    const hitTol = 42;
+    for (const item of items) {
+      const pts = (item.boxesByShot && item.boxesByShot[activeShotIdx]) || [];
+      let best = -1, bestD = hitTol;
+      pts.forEach((p, i) => {
+        const d = Math.hypot(p.x - nx, p.y - ny);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+      if (best >= 0) {
+        pts.splice(best, 1);
+        const dp = item.depth || 1;
+        item.count = pts.length * dp;
+        item.note = `보이는 ${pts.length}개 × ${dp}줄`;
+        window.__activeItemId = item.id;
+        renderItems(); drawPreview();
+        setStatus(`점 1개 삭제 → <strong>${escapeHtml(item.name)}</strong> ${item.count}박스`, 'ok');
+        return;
+      }
+    }
+    if (!items.length) {
+      items.push({ id: 'tap_' + Date.now(), name: '직접 표시 박스', depth: 1, count: 0, note: '', color: PALETTE[0], boxesByShot: {} });
+      window.__activeItemId = items[0].id;
+    }
+    const target = items.find(v => v.id === window.__activeItemId) || items[0];
+    if (!target.boxesByShot) target.boxesByShot = {};
+    if (!target.boxesByShot[activeShotIdx]) target.boxesByShot[activeShotIdx] = [];
+    target.boxesByShot[activeShotIdx].push({ x: Math.round(nx), y: Math.round(ny) });
+    const cnt = target.boxesByShot[activeShotIdx].length;
+    const dp = target.depth || 1;
+    target.count = cnt * dp;
+    target.note = `보이는 ${cnt}개 × ${dp}줄`;
+    renderItems(); drawPreview();
+    setStatus(`점 1개 추가 → <strong>${escapeHtml(target.name)}</strong> ${target.count}박스`, 'ok');
+  });
 
   document.getElementById('addItemBtn').addEventListener('click', () => {
     items.push({ id: 'm_' + Date.now(), name: `직접 추가 품목 ${items.length + 1}`, count: 1, note: '직접 추가', color: PALETTE[items.length % PALETTE.length], boxesByShot: {} });
