@@ -406,12 +406,21 @@
     </div>
   </div>
 
-  <!-- 정확도 핵심: 취급 품목 사전 -->
-  <details class="opt-card" open>
-    <summary><span>🎯 내 취급 품목 목록 (정확도 UP · 선택)</span><span class="arrow">접기/펴기</span></summary>
+  <!-- 내장 제품 도감 (18종 자동 적용) -->
+  <details class="opt-card">
+    <summary><span>📚 내장 제품 도감 (18종 자동 적용 중 ✅)</span><span class="arrow">목록 보기</span></summary>
     <div class="opt-body">
-      <div class="card-sub" style="margin-bottom:6px;">쉼표로 적어 두면 AI가 엉뚱한 이름을 지어내지 않고 <strong>이 목록의 정확한 제품명</strong>으로 분류해요!</div>
-      <textarea id="skuListInput" class="sku-area" placeholder="예: 서울우유 군용 200mL, 비요뜨 초코링, 파머스그릭 후레쉬 블루베리, 더진한 플레인 요거트"></textarea>
+      <div class="card-sub" style="margin-bottom:8px;">직접 찍어 주신 <strong>18종(제품명·규격·바코드·색상 특징)</strong>이 자동으로 들어가 있어요. 따로 입력 안 해도 AI가 바코드·색상·박스 비율로 구분해요!</div>
+      <div id="catalogGrid" style="display:grid;gap:6px;max-height:240px;overflow-y:auto;font-size:12px;"></div>
+    </div>
+  </details>
+
+  <!-- 정확도 핵심: 추가 취급 품목 사전 -->
+  <details class="opt-card">
+    <summary><span>🎯 추가 품목 목록 (도감 외 품목 · 선택)</span><span class="arrow">접기/펴기</span></summary>
+    <div class="opt-body">
+      <div class="card-sub" style="margin-bottom:6px;">위 18종 외에 추가로 쓰는 품목이 있으면 쉼표로 적어 주세요!</div>
+      <textarea id="skuListInput" class="sku-area" placeholder="예: 서울우유 군용 200mL, 파머스그릭 후레쉬 블루베리, 더진한 플레인 요거트"></textarea>
     </div>
   </details>
 
@@ -537,9 +546,35 @@
       key: (localStorage.getItem('bc_rf_key') || rfKeyInput.value).trim()
     };
   }
+  const BUILTIN_CATALOG = [{"id": "001", "name": "비요뜨 쿠키앤크림", "spec": "131g×12개입", "box": "18801115213601", "item": "8801115213604", "cue": "파란색 로고·말풍선"}, {"id": "002", "name": "비요뜨 초코링", "spec": "138g×12개입", "box": "18801115212710", "item": "8801115212713", "cue": "주황색 로고·말풍선"}, {"id": "003", "name": "비요뜨 크런치볼", "spec": "138g×12개입", "box": "18801115212888", "item": "8801115212881", "cue": "갈색(브라운) 로고·말풍선"}, {"id": "004", "name": "스타라떼 200", "spec": "200mL×10개입", "box": "18801037086949", "item": "", "cue": "진한 갈색 단색 인쇄·스타벅스 로고"}, {"id": "005", "name": "액상멀티", "spec": "65mL×120개입", "box": "18801115223914", "item": "8801115223917", "cue": "빨간 글씨·초록 물결선·초록 네모 액상멀티"}, {"id": "006", "name": "제주감귤 210", "spec": "210mL×18개입", "box": "28801115337144", "item": "8801115337140", "cue": "초록색 인쇄 아침에주스 제주감귤"}, {"id": "007", "name": "카페모카 270", "spec": "270mL×10개입", "box": "18801115382178", "item": "8801115382171", "cue": "초록 스타벅스 로고·적갈색(버건디) 글씨 및 양쪽 띠"}, {"id": "008", "name": "목장딸기 225", "spec": "225mL×20개입", "box": "18801115212017", "item": "8801115212010", "cue": "빨간 띠·딸기 그림·목장 요거트 딸기·Yöheim"}, {"id": "009", "name": "목장딸기 500", "spec": "500mL×9개입", "box": "18801115211911", "item": "8801115211914", "cue": "빨간 띠·딸기 그림·목장 요거트 딸기·Yöheim (높고 네모난 박스, 500mL×9개입)"}, {"id": "010", "name": "사과 1.8", "spec": "1.8L×4개입", "box": "18801115337291", "item": "8801115337294", "cue": "청록 아침에주스·빨강 명패 사과·1.8L×4개입 대형 박스"}, {"id": "011", "name": "커피빈", "spec": "1000mL×6개입", "box": "18801115381447", "item": "8801115381440", "cue": "진한 갈색 커피빈 아메리카노·파란/보라 원형 로고"}, {"id": "012", "name": "강릉 더블샷", "spec": "250mL×10개입", "box": "18801115224379", "item": "8801115224372", "cue": "진회색 강릉커피·파란 Dual Brew·더블샷라떼·낮고 긴 박스"}, {"id": "013", "name": "바닐라 270", "spec": "270mL×10개입", "box": "18801115382185", "item": "8801115382188", "cue": "초록 스타벅스 로고·연한 베이지/황토 글씨·바닐라꽃 그림"}, {"id": "014", "name": "클랜즈 그린블랜드", "spec": "730mL×6개입", "box": "18801115335129", "item": "8801115335122", "cue": "흰색(화이트) 박스·초록 큰 글씨 Cleanse Juice·클렌즈 그린블렌드"}, {"id": "015", "name": "클랜즈 베리블랜드", "spec": "730mL×6개입", "box": "18801115335112", "item": "8801115335115", "cue": "흰색(화이트) 박스·보라/자주색 큰 글씨 Cleanse Juice·클렌즈 베리블렌드"}, {"id": "016", "name": "유기농 토마토 900", "spec": "900mL×6개입", "box": "18801115338083", "item": "8801115338086", "cue": "빨간 TOMATO JUICE·토마토 그림·청록 필기체 Organic·유기농 토마토주스"}, {"id": "017", "name": "사과주스 950", "spec": "950mL×8개입", "box": "18801115336713", "item": "8801115336716", "cue": "글씨까지 전부 빨간/자주색 아침에주스·빨간 명패 사과·950mL×8개입"}, {"id": "018", "name": "제주감귤 950", "spec": "950mL×8개입", "box": "18801115337154", "item": "8801115337157", "cue": "초록색 인쇄 아침에주스 제주감귤·950mL×8개입 큰 박스"}];
+  (function renderCatalogGrid() {
+    const el = document.getElementById('catalogGrid');
+    if (!el) return;
+    el.innerHTML = BUILTIN_CATALOG.map(c =>
+      `<div style="padding:7px 9px;border:1px solid #2a2f3a;border-radius:8px;background:#141821;">` +
+      `<div style="font-weight:700;color:#eef2ff;">${c.id}. ${escapeHtml(c.name)} <span style="font-weight:400;color:#93a4bf;">(${escapeHtml(c.spec)})</span></div>` +
+      `<div style="color:#9aa3b2;margin-top:2px;">박스바코드 ${escapeHtml(c.box)} · ${escapeHtml(c.cue)}</div>` +
+      `</div>`
+    ).join('');
+  })();
+
   function getSkuHint() {
-    const raw = (skuListInput.value || '').trim();
-    return raw ? `\n[우선 매칭 품목 목록]: ${raw}\n박스에 적힌 글자가 위 목록과 비슷하면 반드시 목록의 정확한 이름으로 통일하세요.` : '';
+    const lines = BUILTIN_CATALOG.map(c =>
+      `- ${c.name} | ${c.spec} | 박스:${c.box}${c.item ? ' / 제품:' + c.item : ''} | ${c.cue}`
+    ).join('\n');
+    const extra = (skuListInput.value || '').trim();
+    return [
+      '\n[내장 제품 도감 18종 — 최우선 매칭! 반드시 아래 정확한 이름 사용]:',
+      lines,
+      '[헷갈리는 쌍 구분 규칙]:',
+      '- 비요뜨: 파란색=비요뜨 쿠키앤크림(213601), 주황색=비요뜨 초코링(212710), 갈색=비요뜨 크런치볼(212888)',
+      '- 목장딸기: 낮고 긴 박스(225mL×20)=목장딸기 225(212017) vs 높고 네모난 박스(500mL×9)=목장딸기 500(211911)',
+      '- 아침에주스 사과: 청록 아침에주스+빨강 명패(1.8L×4)=사과 1.8(337291) vs 전부 빨강 글씨(950mL×8)=사과주스 950(336713)',
+      '- 아침에주스 제주감귤: 작은 박스(210mL×18)=제주감귤 210(337144) vs 큰 박스(950mL×8)=제주감귤 950(337154)',
+      '- 흰색 Cleanse Juice: 초록=클랜즈 그린블랜드(335129) vs 보라/자주=클랜즈 베리블랜드(335112)',
+      '- 스타벅스 270: 적갈색 글씨=카페모카 270(382178) vs 베이지/황토 글씨=바닐라 270(382185)',
+      extra ? `\n[추가 취급 품목 목록]: ${extra}` : ''
+    ].filter(Boolean).join('\n');
   }
 
   // 엔진 전환
