@@ -325,10 +325,10 @@
         <button class="btn btn-sm btn-danger" id="clearShotsBtn" type="button">사진 비우기</button>
       </div>
       <div class="shots-strip" id="shotsStrip"></div>
-      <div class="card-sub">앞면·옆면·뒷면·윗면을 찍고 <strong>AI 전체 분석</strong>을 누르면 가로×세로 계산 + 중복 제거로 합산해요!</div>
+      <div class="card-sub">정면·옆면·뒷면·윗면을 여러 장 올리고 <strong>AI 다각도 전체 분석</strong>을 누르면 모든 사진을 함께 보고 <strong>안 보이는 속·뒷줄까지 포함</strong>해 계산해요!</div>
     </div>
 
-    <button class="btn btn-ai" id="aiDetectBtn" type="button">🎯 현재 사진 번호 마킹 (CountThings 방식)</button>
+    <button class="btn btn-ai" id="aiDetectBtn" type="button">🚀 AI 다각도 전체 분석 (안 보이는 속 포함)</button>
   </div>
 
   <!-- 모드 2: 실시간 카메라 스캔 -->
@@ -797,9 +797,10 @@
           const x = Number(bm[1]), y = Number(bm[2]);
           if (x >= 0 && x <= 1000 && y >= 0 && y <= 1000) boxes.push({ x, y });
         }
-        const cm = chunk.match(/"count"\s*:\s*(\d+)/);
+        const cm = chunk.match(/"(?:total|count)"\s*:\s*(\d+)/);
         const count = cm ? Number(cm[1]) : boxes.length;
-        if (boxes.length || count > 0) items.push({ name: nameMatches[i][1].trim(), count, boxes });
+        const fm = chunk.match(/"formula"\s*:\s*"([^"]+)"/);
+        if (boxes.length || count > 0) items.push({ name: nameMatches[i][1].trim(), total: count, count, formula: fm ? fm[1] : '', boxes });
       }
       if (items.length) return { items };
     }
@@ -1004,26 +1005,28 @@
         return;
       }
 
-      const s = shots[activeShotIdx];
-      aiDetectBtn.textContent = '⏳ 정밀 번호 마킹 중...';
-      setStatus('보이는 박스마다 번호 점을 찍고 있어요... (잠깐만요!)');
+      aiDetectBtn.textContent = `⏳ ${shots.length}장 종합 분석 중 (속 포함)...`;
+      setStatus(`사진 ${shots.length}장을 한꺼번에 비교해 <strong>안 보이는 속·뒷줄까지 포함</strong>해 계산 중이에요...`);
 
       const prompt = [
-        '당신은 CountThings 방식의 정밀 물류 박스 마킹 AI입니다.',
-        '[절대 규칙]',
-        '1. 안 보이는 뒷줄·옆줄을 절대 추측하거나 곱하지 마세요!',
-        '2. 오직 **이 사진에서 실제로 보이는 앞쪽 주요 팔레트의 개별 박스 정면마다 정확히 점 1개씩** 중심 좌표(x, y: 0~1000 정규화)를 찍으세요.',
-        '3. 멀리 배경 박스나 같은 박스의 옆면·윗면은 중복으로 찍지 마세요.',
-        '4. 아래 내장 제품 도감 18종의 색상·규격·바코드 특징으로 정확한 제품명을 매칭하세요.',
+        `당신은 물류 창고 파레트 적재 수량 계산 AI입니다. 아래 ${shots.length}장의 사진은 **같은 파레트를 여러 방향에서 찍은 것**입니다.`,
+        '[핵심 목표: 안 보이는 내부·뒷줄까지 포함한 실제 총 박스 수량 계산]',
+        '1. 여러 각도(정면·옆면·뒷면·윗면) 사진을 모두 대조하여 **서로 같은 모서리 박스를 중복 세지 말고**, 동시에 **속에 가려진 내부·뒷줄 박스도 빠짐없이 포함**하세요.',
+        '2. **단일/교차 적재(벽돌쌓기)** 파레트는 1층의 패턴과 개수(perLayer) × 완전히 채워진 층수(fullLayers) + 맨 위 덜 찬 층의 개수(topExtra) 공식으로 계산하세요. (예: 긴 옆면 2개와 짧은 정면 5개가 교차되는 구조를 정확히 구분하세요!)',
+        '3. **여러 품목 혼적** 파레트는 각 품목별로 보이는 면·윗면·옆면을 대조해 보이지 않는 안쪽 줄까지 포함한 추정 총수량(total)과 계산 근거(formula)를 따로 적으세요.',
+        '4. 각 사진(shotIdx: 0부터 시작)별로 화면에 보이는 박스의 앞면(또는 윗면) 정중앙에만 **박스 1개당 점 1개씩** 찍어 검증할 수 있게 하세요. 긴 박스 1개에 점 2개 찍기 금지!',
+        '5. 아래 내장 제품 도감 18종의 색상·규격·바코드 특징으로 정확한 제품명을 매칭하세요.',
         getSkuHint(),
-        'JSON으로만 응답 (점 개수가 곧 보이는 수량):',
-        '{"items":[{"name":"정확한 도감 제품명","boxes":[{"x":500,"y":400}]}]}'
+        'JSON으로만 응답:',
+        '{"items":[{"name":"정확한 도감 제품명","total":24,"formula":"한 층 6 × 4층 (앞·옆·뒤 종합)","shots":{"0":[{"x":500,"y":400}],"1":[{"x":500,"y":400}]}}]}'
       ].join('\n');
 
-      const parts = [
-        { text: prompt },
-        { inline_data: { mime_type: 'image/jpeg', data: s.dataUrl.split(',')[1] } }
-      ];
+      const parts = [{ text: prompt }];
+      shots.forEach((sh, i) => {
+        const label = ANGLE_LABELS[i] || `${i + 1}번`;
+        parts.push({ text: `[사진 ${i}: ${label}]` });
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: sh.dataUrl.split(',')[1] } });
+      });
 
       const { data, model } = await callGemini(parts, key, false);
       const sec = ((performance.now() - t0) / 1000).toFixed(1);
@@ -1033,30 +1036,41 @@
       if (!aiItems.length) throw new Error('인식된 박스가 없어요.');
 
       items = aiItems.map((it, idx) => {
-        const pts = Array.isArray(it.boxes)
-          ? it.boxes.filter(b => typeof b.x === 'number' && typeof b.y === 'number' && b.x >= 0 && b.x <= 1000 && b.y >= 0 && b.y <= 1000)
-          : [];
+        const boxesByShot = {};
+        if (it.shots && typeof it.shots === 'object') {
+          Object.keys(it.shots).forEach(k => {
+            const arr = it.shots[k];
+            if (Array.isArray(arr)) {
+              boxesByShot[Number(k)] = arr.filter(b => typeof b.x === 'number' && typeof b.y === 'number' && b.x >= 0 && b.x <= 1000 && b.y >= 0 && b.y <= 1000);
+            }
+          });
+        } else if (Array.isArray(it.boxes)) {
+          boxesByShot[activeShotIdx] = it.boxes.filter(b => typeof b.x === 'number' && typeof b.y === 'number' && b.x >= 0 && b.x <= 1000 && b.y >= 0 && b.y <= 1000);
+        }
+        const totalPts = Object.values(boxesByShot).reduce((acc, a) => acc + a.length, 0);
+        const estTotal = Math.max(0, Math.round(Number(it.total) || Number(it.count) || totalPts));
+        const basis = String(it.formula || `${shots.length}장 종합 추정`).trim();
         return {
           id: 'ai_' + idx + '_' + Date.now(),
           name: String(it.name || `품목 ${idx+1}`).trim(),
           depth: 1,
-          count: pts.length,
-          note: `보이는 ${pts.length}개 × 1줄`,
+          count: estTotal,
+          note: basis,
           color: PALETTE[idx % PALETTE.length],
-          boxesByShot: { [activeShotIdx]: pts }
+          boxesByShot
         };
       }).filter(v => v.count > 0);
       window.__activeItemId = items.length ? items[0].id : null;
 
-      aiNoteBadge.textContent = `${model.replace(/^gemini-/, '')} · ${sec}초`;
+      aiNoteBadge.textContent = `${model.replace(/^gemini-/, '')} · ${shots.length}장 · ${sec}초`;
       renderItems(); drawPreview();
-      setStatus(`✅ 마킹 완료: <strong>${items.length}개 품목 · 총 ${computeGrand()}박스</strong> (${sec}초) · 틀린 점은 탭해서 삭제, 빠진 박스는 탭해서 추가!`, 'ok');
+      setStatus(`✅ ${shots.length}장 전체 분석 완료: <strong>${items.length}개 품목 · 총 ${computeGrand()}박스</strong> (${sec}초) · 속·뒷줄 포함 추정치예요! 사진 1·2·3 눌러서 점 확인 가능`, 'ok');
     } catch (err) {
       setStatus('분석 실패: ' + escapeHtml(err.message), 'err');
     } finally {
       aiBusy = false;
       aiDetectBtn.disabled = false;
-      aiDetectBtn.textContent = '🎯 현재 사진 번호 마킹 (CountThings 방식)';
+      aiDetectBtn.textContent = '🚀 AI 다각도 전체 분석 (안 보이는 속 포함)';
     }
   });
 
